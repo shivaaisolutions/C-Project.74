@@ -1,0 +1,224 @@
+#include <stdio.h>
+#include <string.h>
+
+#define MAX 100
+
+struct Product {
+    int sku;
+    char name[50];
+    int quantity;
+    float price;
+};
+
+void loadProducts(struct Product p[], int *n) {
+    FILE *fp = fopen("inventory.txt", "r");
+
+    if (fp == NULL)
+        return;
+
+    while (*n < MAX &&
+           fscanf(fp, "%d|%49[^|]|%d|%f\n",
+                  &p[*n].sku, p[*n].name,
+                  &p[*n].quantity, &p[*n].price) == 4) {
+        (*n)++;
+    }
+
+    fclose(fp);
+}
+
+void saveProducts(struct Product p[], int n) {
+    FILE *fp = fopen("inventory.txt", "w");
+
+    if (fp == NULL) {
+        printf("File cannot be opened!\n");
+        return;
+    }
+
+    for (int i = 0; i < n; i++) {
+        fprintf(fp, "%d|%s|%d|%.2f\n",
+                p[i].sku, p[i].name,
+                p[i].quantity, p[i].price);
+    }
+
+    fclose(fp);
+    printf("Inventory saved successfully!\n");
+}
+
+void addProduct(struct Product p[], int *n) {
+    if (*n >= MAX) {
+        printf("Inventory is full!\n");
+        return;
+    }
+
+    printf("Enter SKU code: ");
+    scanf("%d", &p[*n].sku);
+
+    for (int i = 0; i < *n; i++) {
+        if (p[i].sku == p[*n].sku) {
+            printf("SKU already exists!\n");
+            return;
+        }
+    }
+
+    printf("Enter product name: ");
+    scanf(" %49[^\n]", p[*n].name);
+
+    printf("Enter quantity: ");
+    scanf("%d", &p[*n].quantity);
+
+    printf("Enter unit price: ");
+    scanf("%f", &p[*n].price);
+
+    if (p[*n].quantity < 0 || p[*n].price < 0) {
+        printf("Invalid quantity or price!\n");
+        return;
+    }
+
+    (*n)++;
+    saveProducts(p, *n);
+}
+
+int findProduct(struct Product p[], int n, int sku) {
+    for (int i = 0; i < n; i++) {
+        if (p[i].sku == sku)
+            return i;
+    }
+    return -1;
+}
+
+void restock(struct Product *p, int n) {
+    int sku, qty;
+
+    printf("Enter SKU code: ");
+    scanf("%d", &sku);
+
+    int i = findProduct(p, n, sku);
+
+    if (i == -1) {
+        printf("Product not found!\n");
+        return;
+    }
+
+    printf("Enter restock quantity: ");
+    scanf("%d", &qty);
+
+    if (qty <= 0 || p[i].quantity > 2147483647 - qty) {
+        printf("Invalid quantity!\n");
+        return;
+    }
+
+    p[i].quantity += qty;
+    printf("Stock updated successfully!\n");
+}
+
+void sellProduct(struct Product *p, int n) {
+    int sku, qty;
+
+    printf("Enter SKU code: ");
+    scanf("%d", &sku);
+
+    int i = findProduct(p, n, sku);
+
+    if (i == -1) {
+        printf("Product not found!\n");
+        return;
+    }
+
+    printf("Enter sales quantity: ");
+    scanf("%d", &qty);
+
+    if (qty <= 0) {
+        printf("Invalid quantity!\n");
+    }
+    else if (qty > p[i].quantity) {
+        printf("Insufficient stock!\n");
+    }
+    else {
+        p[i].quantity -= qty;
+        printf("Sale completed successfully!\n");
+    }
+}
+
+void displayProducts(struct Product p[], int n) {
+    printf("\n--- INVENTORY DETAILS ---\n");
+
+    for (int i = 0; i < n; i++) {
+        printf("\nSKU: %d", p[i].sku);
+        printf("\nProduct: %s", p[i].name);
+        printf("\nQuantity: %d", p[i].quantity);
+        printf("\nUnit Price: %.2f\n", p[i].price);
+    }
+
+    if (n == 0)
+        printf("No products available!\n");
+}
+
+void totalValue(struct Product p[], int n) {
+    float total = 0;
+
+    for (int i = 0; i < n; i++) {
+        total += p[i].quantity * p[i].price;
+    }
+
+    printf("\nTotal Inventory Value = %.2f\n", total);
+}
+
+int main() {
+    struct Product p[MAX];
+    int n = 0, choice;
+
+    loadProducts(p, &n);
+
+    do {
+        printf("\n===== INVENTORY STOCK LEDGER =====\n");
+        printf("1. Add Product\n");
+        printf("2. Restock Product\n");
+        printf("3. Sell Product\n");
+        printf("4. Display Products\n");
+        printf("5. Calculate Total Inventory Value\n");
+        printf("6. Save Inventory\n");
+        printf("7. Exit\n");
+
+        printf("Enter your choice: ");
+        scanf("%d", &choice);
+
+        switch (choice) {
+            case 1:
+                addProduct(p, &n);
+                break;
+
+            case 2:
+                restock(p, n);
+                saveProducts(p, n);
+                break;
+
+            case 3:
+                sellProduct(p, n);
+                saveProducts(p, n);
+                break;
+
+            case 4:
+                displayProducts(p, n);
+                break;
+
+            case 5:
+                totalValue(p, n);
+                break;
+
+            case 6:
+                saveProducts(p, n);
+                break;
+
+            case 7:
+                saveProducts(p, n);
+                printf("Thank you!\n");
+                break;
+
+            default:
+                printf("Invalid choice!\n");
+        }
+
+    } while (choice != 7);
+
+    return 0;
+}
